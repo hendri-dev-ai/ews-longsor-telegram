@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EWS Longsor - Demo Dashboard Monitoring</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@300;400;500&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #0c0e14;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --primary: #00f2ff;
+            --safe: #00ff88;
+            --warning: #ffcc00;
+            --danger: #ff3344;
+            --text: #e0e0e0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            color: var(--text);
+            background-color: var(--bg-color);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .background-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 50% 50%, #1a1f35 0%, #0c0e14 100%);
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .logo h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 24px;
+            letter-spacing: 2px;
+        }
+
+        .logo h1 span {
+            color: var(--primary);
+        }
+
+        .logo p {
+            font-size: 12px;
+            opacity: 0.7;
+            margin-top: 5px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        .btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            filter: grayscale(1);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #000;
+            box-shadow: 0 0 10px rgba(0, 242, 255, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.5);
+        }
+
+        .btn-warning {
+            background: var(--warning);
+            color: #000;
+        }
+
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(255, 204, 0, 0.5);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(255, 51, 68, 0.5);
+        }
+
+        .status-panel {
+            display: flex;
+            align-items: center;
+            padding: 10px 25px;
+            border-radius: 50px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: bold;
+            font-size: 18px;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .status-panel.safe {
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid var(--safe);
+            color: var(--safe);
+        }
+
+        .status-panel.warning {
+            background: rgba(255, 204, 0, 0.1);
+            border: 1px solid var(--warning);
+            color: var(--warning);
+            box-shadow: 0 0 30px rgba(255, 204, 0, 0.2);
+        }
+
+        .status-panel.danger {
+            background: rgba(255, 51, 68, 0.1);
+            border: 1px solid var(--danger);
+            color: var(--danger);
+            box-shadow: 0 0 40px rgba(255, 51, 68, 0.4);
+            animation: pulse 1s infinite;
+        }
+
+        .status-icon {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 15px;
+            background: currentColor;
+        }
+
+        main {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            grid-template-rows: auto auto;
+            gap: 20px;
+        }
+
+        .card {
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            height: 100%;
+        }
+
+        .glass {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-header h2 {
+            font-size: 16px;
+            font-weight: 500;
+            opacity: 0.9;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .live-badge {
+            background: #ff3344;
+            color: white;
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            animation: blink 1s infinite;
+        }
+
+        .video-container {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        #camera-canvas {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .video-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255, 255, 255, 0.5);
+            font-family: 'Orbitron', sans-serif;
+            pointer-events: none;
+        }
+
+        .sensor-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .sensor-card h3 {
+            font-size: 14px;
+            opacity: 0.7;
+            margin-bottom: 10px;
+        }
+
+        .sensor-card .value {
+            font-size: 28px;
+            font-weight: bold;
+            font-family: 'Orbitron', sans-serif;
+            margin-bottom: 15px;
+        }
+
+        .sensor-card .value span:last-child {
+            font-size: 14px;
+            opacity: 0.5;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .simulation-controls {
+            grid-row: span 2;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 14px;
+            margin-bottom: 10px;
+            opacity: 0.8;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            margin-bottom: 5px;
+            accent-color: var(--primary);
+        }
+
+        .range-val {
+            font-size: 12px;
+            color: var(--primary);
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .sim-note {
+            font-size: 12px;
+            opacity: 0.5;
+            font-style: italic;
+            margin-top: 20px;
+            line-height: 1.4;
+        }
+
+        .log-container {
+            height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+            color: #00ff88;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(255, 51, 68, 0.4);
+            }
+
+            70% {
+                box-shadow: 0 0 0 20px rgba(255, 51, 68, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(255, 51, 68, 0);
+            }
+        }
+
+        @keyframes blink {
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.3;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        .premium-tag {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 10px;
+            opacity: 0.5;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="background-overlay"></div>
+
+    <div class="container">
+        <header>
+            <div class="logo">
+                <h1>EWS <span>LONGSOR</span></h1>
+                <p>Early Warning System - Demo Version</p>
+            </div>
+            <div class="controls">
+                <button id="btn-start" class="btn btn-primary">MULAI ANALISA</button>
+                <button id="btn-stop" class="btn btn-warning" disabled>BERHENTI</button>
+            </div>
+            <div id="status-panel" class="status-panel safe">
+                <div class="status-icon"></div>
+                <span id="status-text">AMAN</span>
+            </div>
+        </header>
+
+        <main>
+            <section class="live-feed">
+                <div class="card glass">
+                    <div class="card-header">
+                        <h2><i class="icon-camera"></i> Live Camera Feed (Simulated)</h2>
+                        <span class="live-badge">LIVE</span>
+                    </div>
+                    <div class="video-container">
+                        <canvas id="camera-canvas"></canvas>
+                        <div id="cam-status-overlay" class="video-overlay">KAMERA NONAKTIF</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="analytics">
+                <div class="card glass">
+                    <div class="card-header">
+                        <h2><i class="icon-stats"></i> Pergerakan Tanah</h2>
+                    </div>
+                    <div class="chart-container" style="height: 250px;">
+                        <canvas id="movementChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="sensor-grid">
+                    <div class="sensor-card glass">
+                        <h3>Curah Hujan</h3>
+                        <div class="value"><span id="val-rain">0</span> <span>mm</span></div>
+                        <div class="progress-bar">
+                            <div id="bar-rain" class="progress" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="sensor-card glass">
+                        <h3>Kelembaban Tanah</h3>
+                        <div class="value"><span id="val-moisture">0</span> <span>%</span></div>
+                        <div class="progress-bar">
+                            <div id="bar-moisture" class="progress" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <aside class="simulation-controls">
+                <div class="card glass">
+                    <div class="card-header">
+                        <h2><i class="icon-sliders"></i> Simulasi Sensor</h2>
+                    </div>
+                    <div class="control-group">
+                        <label>Curah Hujan (mm)</label>
+                        <input type="range" id="sim-rain" min="0" max="250" value="0">
+                        <span class="range-val">0mm</span>
+                    </div>
+                    <div class="control-group">
+                        <label>Kelembaban Tanah (%)</label>
+                        <input type="range" id="sim-moisture" min="0" max="100" value="0">
+                        <span class="range-val">0%</span>
+                    </div>
+                    <div class="control-group">
+                        <label>Simulasi Pergerakan (Intensitas)</label>
+                        <input type="range" id="sim-movement" min="0" max="20000" value="0">
+                        <span class="range-val">0</span>
+                    </div>
+                    <p class="sim-note">Demo ini sepenuhnya berjalan di browser. Data tidak dikirim ke server mana pun.</p>
+                </div>
+
+                <div class="alert-history card glass" style="margin-top: 20px;">
+                    <div class="card-header">
+                        <h2>Log Aktivitas</h2>
+                    </div>
+                    <div id="activity-log" class="log-container">
+                        <div class="log-entry">Sistem demo siap. Silakan tekan 'Mulai Analisa'.</div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <div class="premium-tag">DESIGNED BY ANTIGRAVITY</div>
+
+    <audio id="alarm-sound" loop>
+        <source src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        // State
+        const state = {
+            isAnalyzing: false,
+            rain: 0,
+            moisture: 0,
+            simMovement: 0,
+            actualMovement: 0,
+            lastStatus: "AMAN",
+            history: Array(30).fill(0)
+        };
+
+        // DOM Elements
+        const canvas = document.getElementById('camera-canvas');
+        const ctx_cam = canvas.getContext('2d');
+        const overlay = document.getElementById('cam-status-overlay');
+        const btnStart = document.getElementById('btn-start');
+        const btnStop = document.getElementById('btn-stop');
+        const statusPanel = document.getElementById('status-panel');
+        const statusText = document.getElementById('status-text');
+        const activityLog = document.getElementById('activity-log');
+        const alarmSound = document.getElementById('alarm-sound');
+
+        const valRain = document.getElementById('val-rain');
+        const barRain = document.getElementById('bar-rain');
+        const valMoisture = document.getElementById('val-moisture');
+        const barMoisture = document.getElementById('bar-moisture');
+
+        const simRain = document.getElementById('sim-rain');
+        const simMoisture = document.getElementById('sim-moisture');
+        const simMovement = document.getElementById('sim-movement');
+
+        // Initialize Chart
+        const ctx_chart = document.getElementById('movementChart').getContext('2d');
+        const movementChart = new Chart(ctx_chart, {
+            type: 'line',
+            data: {
+                labels: Array(30).fill(''),
+                datasets: [{
+                    label: 'Intensitas Pergerakan',
+                    data: state.history,
+                    borderColor: '#00f2ff',
+                    backgroundColor: 'rgba(0, 242, 255, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 20000,
+                        grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                        ticks: { display: false }
+                    },
+                    x: { grid: { display: false } }
+                },
+                animation: { duration: 0 }
+            }
+        });
+
+        // Initialize Canvas
+        function resizeCanvas() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Control Logic
+        btnStart.addEventListener('click', () => {
+            state.isAnalyzing = true;
+            btnStart.disabled = true;
+            btnStop.disabled = false;
+            overlay.style.display = 'none';
+            addLog("Analisa dijalankan...");
+        });
+
+        btnStop.addEventListener('click', () => {
+            state.isAnalyzing = false;
+            btnStart.disabled = false;
+            btnStop.disabled = true;
+            overlay.style.display = 'block';
+            addLog("Analisa dihentikan.");
+            resetStatus();
+        });
+
+        simRain.addEventListener('input', (e) => {
+            state.rain = parseInt(e.target.value);
+            e.target.nextElementSibling.innerText = `${state.rain}mm`;
+        });
+
+        simMoisture.addEventListener('input', (e) => {
+            state.moisture = parseInt(e.target.value);
+            e.target.nextElementSibling.innerText = `${state.moisture}%`;
+        });
+
+        simMovement.addEventListener('input', (e) => {
+            state.simMovement = parseInt(e.target.value);
+            e.target.nextElementSibling.innerText = state.simMovement;
+        });
+
+        // Main Loop
+        function loop() {
+            if (state.isAnalyzing) {
+                updateSimulation();
+                drawWebcam();
+                updateUI();
+            } else {
+                drawPlaceholder();
+            }
+            requestAnimationFrame(loop);
+        }
+
+        function updateSimulation() {
+            // Add some jitter to movement if sim is > 0
+            const jitter = (Math.random() - 0.5) * (state.simMovement * 0.1);
+            state.actualMovement = Math.max(0, state.simMovement + jitter);
+
+            // Update history
+            state.history.shift();
+            state.history.push(state.actualMovement);
+
+            // Determine status
+            let label = "AMAN";
+            if (state.actualMovement > 15000 || state.rain > 150 || state.moisture > 90) {
+                label = "BAHAYA";
+            } else if (state.actualMovement > 5000 || state.rain > 80 || state.moisture > 70) {
+                label = "WASPADA";
+            }
+
+            if (label !== state.lastStatus) {
+                state.lastStatus = label;
+                updateStatusUI(label);
+                addLog(`Status berubah: ${label}`);
+            }
+        }
+
+        function updateUI() {
+            valRain.innerText = state.rain;
+            barRain.style.width = `${(state.rain / 250) * 100}%`;
+            valMoisture.innerText = state.moisture;
+            barMoisture.style.width = `${state.moisture}%`;
+
+            // Update Chart
+            movementChart.data.datasets[0].data = state.history;
+            
+            if (state.lastStatus === "BAHAYA") {
+                movementChart.data.datasets[0].borderColor = '#ff3344';
+            } else if (state.lastStatus === "WASPADA") {
+                movementChart.data.datasets[0].borderColor = '#ffcc00';
+            } else {
+                movementChart.data.datasets[0].borderColor = '#00f2ff';
+            }
+            movementChart.update();
+        }
+
+        function updateStatusUI(label) {
+            statusPanel.className = 'status-panel ' + label.toLowerCase();
+            statusText.innerText = label;
+
+            if (label === "BAHAYA") {
+                if (alarmSound.paused) alarmSound.play().catch(e => console.log("Audio interact required"));
+            } else {
+                alarmSound.pause();
+                alarmSound.currentTime = 0;
+            }
+        }
+
+        function resetStatus() {
+            state.lastStatus = "AMAN";
+            updateStatusUI("AMAN");
+            state.actualMovement = 0;
+            updateUI();
+        }
+
+        function addLog(msg) {
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            const time = new Date().toLocaleTimeString();
+            entry.innerHTML = `<span style="opacity:0.5">[${time}]</span> ${msg}`;
+            activityLog.prepend(entry);
+        }
+
+        // Drawing Functions
+        function drawWebcam() {
+            ctx_cam.fillStyle = '#111';
+            ctx_cam.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw some "static" noise
+            for (let i = 0; i < 50; i++) {
+                ctx_cam.fillStyle = `rgba(255,255,255,${Math.random() * 0.05})`;
+                ctx_cam.fillRect(Math.random() * canvas.width, Math.random() * canvas.height, 2, 2);
+            }
+
+            // Draw simulated detection boxes based on movement
+            if (state.actualMovement > 500) {
+                const count = Math.floor(state.actualMovement / 1000) + 1;
+                ctx_cam.strokeStyle = state.lastStatus === "BAHAYA" ? '#ff3344' : '#00ff88';
+                ctx_cam.lineWidth = 2;
+                
+                for (let i = 0; i < count; i++) {
+                    const w = 50 + Math.random() * 100;
+                    const h = 50 + Math.random() * 100;
+                    const x = Math.random() * (canvas.width - w);
+                    const y = Math.random() * (canvas.height - h);
+                    ctx_cam.strokeRect(x, y, w, h);
+                }
+            }
+
+            // Draw scanner line
+            const time = Date.now() / 1000;
+            const scanY = (Math.sin(time * 2) + 1) / 2 * canvas.height;
+            ctx_cam.fillStyle = 'rgba(0, 242, 255, 0.2)';
+            ctx_cam.fillRect(0, scanY, canvas.width, 2);
+        }
+
+        function drawPlaceholder() {
+            ctx_cam.fillStyle = '#000';
+            ctx_cam.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // Start Loop
+        requestAnimationFrame(loop);
+
+        // Unlock audio
+        document.addEventListener('click', () => {
+            if (state.lastStatus === "BAHAYA") alarmSound.play();
+        }, { once: true });
+
+    </script>
+</body>
+
+</html>
